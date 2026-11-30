@@ -1,0 +1,345 @@
+<%- include('partials/header', { title: 'Webhook Inspector' }) %>
+<%- include('partials/navbar') %>
+
+<main style="width: 100%; overflow-x: hidden;">
+
+  <!-- 1. Hero / Webhook Inspector Section -->
+  <section id="webhook-top" style="min-height: 82vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 64px 24px 80px; background: radial-gradient(circle at 12% 35%, rgba(169, 180, 255, 0.32), transparent 45%), radial-gradient(circle at 90% 25%, rgba(219, 234, 254, 0.45), transparent 45%), #ffffff;">
+    <div style="width: 100%; max-width: 780px; margin: 0 auto;">
+
+      <h1 style="font-size: clamp(2.6rem, 4.9vw, 4.1rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; color: #090d16; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="flex-shrink: 0;">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#c4b5fd" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>Webhook Inspector</span>
+      </h1>
+
+      <p style="font-size: 1.06rem; color: #111827; line-height: 1.48; max-width: 520px; margin: 0 auto 14px; font-weight: 400;">
+        Create a temporary webhook endpoint to inspect incoming HTTP requests.
+      </p>
+
+      <p style="font-size: 0.94rem; color: #6b7280; line-height: 1.5; max-width: 560px; margin: 0 auto 30px;">
+        Perfect for testing callbacks, debugging integrations, and prototyping.
+      </p>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 24px;">
+        <button type="button" id="createWebhookBtn" class="neo-btn" style="background-color: #b4baff; padding: 11px 28px; border-radius: 8px; font-size: 0.94rem; font-weight: 500; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 4-1 1 2 2 1-1a1.4 1.4 0 0 0-2-2Z"></path>
+            <path d="m13 6-9 9 2 2 9-9"></path>
+            <path d="M5 11v2M7 9H5M19 15v2M20 16h-2"></path>
+          </svg>
+          <span>Create Webhook</span>
+        </button>
+
+        <a href="/docs" class="neo-btn" style="background-color: #ffffff; padding: 11px 34px; border-radius: 8px; font-size: 0.94rem; font-weight: 500;">
+          API Docs
+        </a>
+      </div>
+
+      <p style="font-size: 0.8rem; color: #6b7280; line-height: 1.55; max-width: 560px; margin: 0 auto;">
+        Accepts every HTTP method — <strong style="color: #374151; font-weight: 700;">GET</strong>, <strong style="color: #374151; font-weight: 700;">POST</strong>, and beyond. Your endpoint stays live for <strong style="color: #374151; font-weight: 700;">24 hours</strong>, with your latest <strong style="color: #374151; font-weight: 700;">100 requests</strong> ready to inspect.
+      </p>
+
+      <!-- Live Inspector Panel (Appears after clicking Create Webhook) -->
+      <div id="webhookInspectorPanel" style="display: none; max-width: 680px; margin: 28px auto 0; text-align: left; background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 20px 22px; box-shadow: 5px 5px 0 #111827;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #0d9488; margin-bottom: 4px;">Live Temporary Endpoint</div>
+            <code id="webhookEndpointUrl" style="font-size: 0.9rem; color: #090d16; background-color: #f3f4f6; padding: 6px 10px; border-radius: 8px; display: inline-block;">https://dummyjson.com/w/hook-1234</code>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="copyWebhookUrlBtn" class="neo-btn" style="padding: 6px 12px; font-size: 0.82rem; background-color: #fde68a;">Copy URL</button>
+            <button type="button" id="simulateTestReqBtn" class="neo-btn" style="padding: 6px 12px; font-size: 0.82rem; background-color: #99f6e4;">Send Test POST</button>
+          </div>
+        </div>
+
+        <div id="webhookEventsList" style="display: flex; flex-direction: column; gap: 10px; max-height: 240px; overflow-y: auto;"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 2. Why use it Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 8% 45%, rgba(199, 210, 254, 0.35), transparent 42%), radial-gradient(circle at 95% 20%, rgba(254, 205, 211, 0.38), transparent 42%), #ffffff;">
+    <div style="max-width: 1080px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 44px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#fb7185" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>Why use it</span>
+      </h2>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px;">
+
+        <!-- Card 1 -->
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #ccfbf1; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">Every HTTP method</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            Send GET, POST, PUT, PATCH, DELETE, or anything else — every request is captured with full headers, query params, and body.
+          </p>
+        </div>
+
+        <!-- Card 2 -->
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #ccfbf1; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">Live inspector</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            Watch requests roll in on a real-time dashboard. Copy JSON, delete entries, and debug integrations without leaving the browser.
+          </p>
+        </div>
+
+        <!-- Card 3 -->
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #ccfbf1; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">Temporary by design</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            Endpoints auto-expire after 24 hours — perfect for quick tests without leaving debug URLs around forever.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. How it works Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 10% 35%, rgba(199, 210, 254, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 48px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#c4b5fd" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>How it works</span>
+      </h2>
+
+      <!-- Step 1 -->
+      <div style="display: flex; align-items: flex-start; gap: 20px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #f1f5f9;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">1</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Create your endpoint</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Click Create Webhook to get a unique URL instantly. No sign-up, no config files.
+          </p>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div style="display: flex; align-items: flex-start; gap: 20px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #f1f5f9;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">2</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Send requests</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Point your app, curl, or third-party service at the URL. Every method and payload is recorded.
+          </p>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div style="display: flex; align-items: flex-start; gap: 20px;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">3</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Inspect and debug</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Review captured requests in the live inspector — copy JSON, delete noise, and ship faster.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 4. FAQ Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 95% 25%, rgba(254, 205, 211, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 40px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#fb7185" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>FAQ</span>
+      </h2>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>How long does a webhook stay active?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Temporary webhook endpoints remain active for 24 hours so you can test callbacks and integrations cleanly.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>How many requests can I capture?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Up to the latest 100 incoming requests are kept available for quick inspection and debugging.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Which HTTP methods are supported?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            GET, POST, PUT, PATCH, DELETE, and other standard HTTP methods are captured.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Is sensitive data stored?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Avoid sending production secrets, passwords, or real PII to temporary test endpoints.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Can I use GET requests to my webhook URL?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Yes, GET requests with query parameters are recorded just like POST and other HTTP methods.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Ready to debug your webhooks? CTA Box -->
+  <section style="padding: 72px 24px 120px; background: radial-gradient(circle at 8% 55%, rgba(199, 210, 254, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto; background-color: #ffffff; border: 2px solid #111827; border-radius: 22px; padding: 52px 32px; box-shadow: 5px 5px 0 #111827; text-align: center;">
+
+      <h2 style="font-size: clamp(2.2rem, 4.2vw, 3.3rem); font-weight: 800; color: #090d16; line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 16px;">
+        Ready to debug
+        <br />
+        your webhooks?
+      </h2>
+
+      <p style="font-size: 1.02rem; color: #4b5563; line-height: 1.5; max-width: 440px; margin: 0 auto 28px;">
+        Create a free endpoint in one click and start capturing requests right away.
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;">
+        <button type="button" id="ctaCreateWebhookBtn" class="neo-btn" style="background-color: #b4baff; padding: 10px 22px; border-radius: 8px; font-size: 0.94rem; font-weight: 500; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 4-1 1 2 2 1-1a1.4 1.4 0 0 0-2-2Z"></path>
+            <path d="m13 6-9 9 2 2 9-9"></path>
+            <path d="M5 11v2M7 9H5M19 15v2M20 16h-2"></path>
+          </svg>
+          <span>Create Webhook</span>
+        </button>
+
+        <a href="/docs" class="neo-btn" style="background-color: #ffffff; padding: 10px 22px; border-radius: 8px; font-size: 0.94rem; font-weight: 500;">
+          API Docs
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const createWebhookBtn = document.getElementById("createWebhookBtn");
+  const ctaCreateWebhookBtn = document.getElementById("ctaCreateWebhookBtn");
+  const webhookInspectorPanel = document.getElementById("webhookInspectorPanel");
+  const webhookEndpointUrl = document.getElementById("webhookEndpointUrl");
+  const copyWebhookUrlBtn = document.getElementById("copyWebhookUrlBtn");
+  const simulateTestReqBtn = document.getElementById("simulateTestReqBtn");
+  const webhookEventsList = document.getElementById("webhookEventsList");
+
+  let reqCounter = 1;
+
+  function addSampleRequest(method = "POST") {
+    const item = document.createElement("div");
+    item.style.border = "1.5px solid #111827";
+    item.style.borderRadius = "10px";
+    item.style.padding = "10px 12px";
+    item.style.backgroundColor = "#f9fafb";
+    item.style.fontFamily = "Consolas, Monaco, monospace";
+    item.style.fontSize = "0.82rem";
+
+    const payload = JSON.stringify({
+      event: "webhook.test",
+      requestNumber: reqCounter++,
+      timestamp: new Date().toISOString()
+    }, null, 2);
+
+    item.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700;">
+        <span style="color:#0d9488;">${method} /incoming</span>
+        <span style="color:#6b7280;font-size:0.75rem;">Just now</span>
+      </div>
+      <pre style="margin:0;color:#111827;overflow-x:auto;">${payload}</pre>
+    `;
+    webhookEventsList.prepend(item);
+  }
+
+  function openNewWebhook() {
+    const id = Math.random().toString(36).substring(2, 7) + "-" + Math.floor(100 + Math.random() * 900);
+    webhookEndpointUrl.textContent = `${window.location.origin}/w/${id}`;
+    webhookInspectorPanel.style.display = "block";
+    webhookEventsList.innerHTML = "";
+    reqCounter = 1;
+    addSampleRequest("POST");
+    webhookInspectorPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  createWebhookBtn.addEventListener("click", openNewWebhook);
+  ctaCreateWebhookBtn.addEventListener("click", openNewWebhook);
+
+  copyWebhookUrlBtn.addEventListener("click", () => {
+    const url = webhookEndpointUrl.textContent.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    copyWebhookUrlBtn.textContent = "Copied!";
+    setTimeout(() => {
+      copyWebhookUrlBtn.textContent = "Copy URL";
+    }, 1200);
+  });
+
+  simulateTestReqBtn.addEventListener("click", () => {
+    addSampleRequest("POST");
+  });
+
+  document.querySelectorAll(".faq-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = btn.closest(".faq-item");
+      const body = item.querySelector(".faq-body");
+      const plus = item.querySelector(".faq-plus");
+      const isOpen = body.style.display === "block";
+      body.style.display = isOpen ? "none" : "block";
+      plus.textContent = isOpen ? "+" : "−";
+    });
+  });
+</script>

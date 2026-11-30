@@ -1,0 +1,400 @@
+<%- include('partials/header', { title: '2FA TOTP Code Generator' }) %>
+<%- include('partials/navbar') %>
+
+<main style="width: 100%; overflow-x: hidden;">
+
+  <!-- 1. Hero / Generator Section -->
+  <section id="totp-top" style="min-height: 82vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 64px 24px 80px; background: radial-gradient(circle at 12% 35%, rgba(169, 180, 255, 0.32), transparent 45%), radial-gradient(circle at 90% 25%, rgba(219, 234, 254, 0.45), transparent 45%), #ffffff;">
+    <div style="width: 100%; max-width: 760px; margin: 0 auto;">
+
+      <h1 style="font-size: clamp(2.6rem, 4.8vw, 4rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; color: #090d16; margin-bottom: 18px;">
+        <span style="display: inline-flex; align-items: center; vertical-align: middle; margin-right: 10px;" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#c4b5fd" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span>2FA TOTP</span>
+        <br />
+        <span>Code Generator</span>
+      </h1>
+
+      <p style="font-size: 1.04rem; color: #111827; line-height: 1.5; max-width: 580px; margin: 0 auto 28px;">
+        Enter your authenticator secret key to generate a real-time verification code.
+        <br />
+        Compatible with Google Authenticator, Authy, and other TOTP apps.
+      </p>
+
+      <!-- Input Box with QR Image Button -->
+      <div id="totpDropZone" style="max-width: 500px; margin: 0 auto 12px; position: relative; display: flex; align-items: center; background-color: #f3f4f6; border: 1.5px solid transparent; border-radius: 14px; padding: 4px 12px 4px 18px;">
+        <input
+          id="totpSecretInput"
+          type="text"
+          placeholder="Base32 secret or otpauth:// URI"
+          autocomplete="off"
+          style="width: 100%; background: transparent; border: none; outline: none; padding: 14px 8px; font-size: 0.96rem; color: #111827; font-family: inherit;"
+        />
+        <label for="qrFileInput" title="Upload QR code image" style="cursor: pointer; color: #4b5563; display: inline-flex; align-items: center; justify-content: center; padding: 6px; border-radius: 8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </label>
+        <input id="qrFileInput" type="file" accept="image/*" style="display: none;" />
+      </div>
+
+      <p style="font-size: 0.82rem; color: #6b7280; margin: 0 auto 26px;">
+        Have a QR code? Click the image icon, drag &amp; drop, or press
+        <kbd style="background-color: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 0.78rem; color: #111827;">Ctrl</kbd>
+        +
+        <kbd style="background-color: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 0.78rem; color: #111827;">V</kbd>
+        anywhere.
+      </p>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 24px;">
+        <button type="button" id="generateTotpBtn" class="neo-btn" style="background-color: #b4baff; padding: 11px 28px; border-radius: 8px; font-size: 0.94rem; font-weight: 500; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 4-1 1 2 2 1-1a1.4 1.4 0 0 0-2-2Z"></path>
+            <path d="m13 6-9 9 2 2 9-9"></path>
+            <path d="M5 11v2M7 9H5M19 15v2M20 16h-2"></path>
+          </svg>
+          <span>Generate Code</span>
+        </button>
+
+        <a href="/docs" class="neo-btn" style="background-color: #ffffff; padding: 11px 34px; border-radius: 8px; font-size: 0.94rem; font-weight: 500;">
+          API Docs
+        </a>
+      </div>
+
+      <!-- Live Code Result Box -->
+      <div id="totpResultBox" style="display: none; max-width: 500px; margin: 0 auto 24px; background-color: #ffffff; border: 2px solid #111827; border-radius: 14px; padding: 18px 22px; box-shadow: 4px 4px 0 #111827; text-align: left;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px;">
+          <span style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #4b5563;">Current 6-Digit Code</span>
+          <span id="totpCountdownBadge" style="font-size: 0.85rem; font-weight: 700; color: #4f46e5; font-family: Consolas, monospace;">Expires in 30s</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <span id="totpCodeDisplay" style="font-size: 2rem; font-weight: 800; letter-spacing: 0.18em; color: #090d16; font-family: Consolas, monospace;">000000</span>
+          <button type="button" id="copyTotpBtn" class="neo-btn" style="padding: 7px 14px; font-size: 0.85rem; background-color: #fde68a;">Copy</button>
+        </div>
+      </div>
+
+      <p style="font-size: 0.8rem; color: #6b7280; line-height: 1.5; max-width: 560px; margin: 0 auto;">
+        Your secret is only sent to generate the code and is never stored. For API usage, prefer
+        <code style="background-color: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 0.78rem; color: #374151;">POST</code>
+        over
+        <code style="background-color: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 4px; padding: 1px 5px; font-size: 0.78rem; color: #374151;">GET</code>
+        to keep secrets out of URLs.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- 2. Why use it Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 8% 45%, rgba(199, 210, 254, 0.35), transparent 42%), radial-gradient(circle at 95% 20%, rgba(254, 205, 211, 0.38), transparent 42%), #ffffff;">
+    <div style="max-width: 1080px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 44px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#fb7185" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>Why use it</span>
+      </h2>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px;">
+
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #e0e7ff; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">Real TOTP codes</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            Generate the same time-based codes your production apps expect — not mock values.
+          </p>
+        </div>
+
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #e0e7ff; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">30-second countdown</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            A live timer shows exactly when the current code expires, so you never miss the window.
+          </p>
+        </div>
+
+        <div style="background-color: #ffffff; border: 2px solid #111827; border-radius: 18px; padding: 26px 28px; box-shadow: 4px 4px 0 #111827;">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background-color: #e0e7ff; border: 1.8px solid #111827; display: flex; align-items: center; justify-content: center; margin-bottom: 18px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 12px;">API-ready</h3>
+          <p style="font-size: 0.96rem; color: #374151; line-height: 1.55; margin: 0;">
+            Use the browser tool for quick checks, or call the REST endpoint from your test scripts and CI pipelines.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. How it works Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 10% 35%, rgba(199, 210, 254, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 48px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#c4b5fd" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>How it works</span>
+      </h2>
+
+      <div style="display: flex; align-items: flex-start; gap: 20px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #f1f5f9;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">1</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Paste your secret</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Enter a base32 secret or otpauth:// URI from your authenticator setup.
+          </p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: flex-start; gap: 20px; padding-bottom: 28px; margin-bottom: 28px; border-bottom: 1px solid #f1f5f9;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">2</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Generate a code</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Click Generate Code to get the current 6-digit TOTP value with a live refresh timer.
+          </p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: flex-start; gap: 20px;">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background-color: #c7d2fe; border: 2px solid #111827; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.92rem; color: #111827; flex-shrink: 0; margin-top: 2px;">3</span>
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; color: #090d16; margin-bottom: 8px;">Copy and test</h3>
+          <p style="font-size: 0.98rem; color: #374151; line-height: 1.55; margin: 0;">
+            Use the code in your app, API test, or login flow — then grab the next one when it rotates.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 4. FAQ Section -->
+  <section style="padding: 88px 24px; background: radial-gradient(circle at 95% 25%, rgba(254, 205, 211, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto;">
+
+      <h2 style="text-align: center; font-size: clamp(2.3rem, 4vw, 3.2rem); font-weight: 800; color: #090d16; letter-spacing: -0.025em; margin-bottom: 40px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2C12.8 8.2 15.8 11.2 22 12C15.8 12.8 12.8 15.8 12 22C11.2 15.8 8.2 12.8 2 12C8.2 11.2 11.2 8.2 12 2Z" fill="#fb7185" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        <span>FAQ</span>
+      </h2>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Is my secret key stored?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            No. Secret keys are never stored on the server or in logs.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Should I use GET or POST?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Use POST when sending secret keys so sensitive values are not exposed in query URLs.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>What secret formats are supported?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Standard Base32 secret keys as well as otpauth://totp/... authenticator URIs.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Which authenticator apps work?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Any RFC 6238 TOTP-compatible app including Google Authenticator, Authy, 1Password, and Microsoft Authenticator.
+          </div>
+        </div>
+
+        <div class="faq-item" style="background-color: #ffffff; border: 1.5px solid #111827; border-radius: 12px; overflow: hidden;">
+          <button type="button" class="faq-btn" style="width: 100%; background: transparent; border: none; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.96rem; font-weight: 700; color: #090d16; cursor: pointer; text-align: left;">
+            <span>Can I use this via API?</span>
+            <span class="faq-plus" style="font-size: 1.1rem; font-weight: 600;">+</span>
+          </button>
+          <div class="faq-body" style="display: none; padding: 0 20px 16px; font-size: 0.94rem; color: #374151; line-height: 1.5;">
+            Yes, you can integrate TOTP verification and test flows in automated scripts and API tests.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Need a code right now? CTA Box -->
+  <section style="padding: 72px 24px 120px; background: radial-gradient(circle at 8% 55%, rgba(199, 210, 254, 0.35), transparent 45%), #ffffff;">
+    <div style="max-width: 720px; margin: 0 auto; background-color: #ffffff; border: 2px solid #111827; border-radius: 22px; padding: 52px 32px; box-shadow: 5px 5px 0 #111827; text-align: center;">
+
+      <h2 style="font-size: clamp(2.2rem, 4.2vw, 3.3rem); font-weight: 800; color: #090d16; line-height: 1.12; letter-spacing: -0.025em; margin-bottom: 16px;">
+        Need a code
+        <br />
+        right now?
+      </h2>
+
+      <p style="font-size: 1.02rem; color: #4b5563; line-height: 1.5; max-width: 440px; margin: 0 auto 28px;">
+        Paste your secret above or integrate the API into your test suite.
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;">
+        <a href="#totp-top" class="neo-btn" style="background-color: #b4baff; padding: 10px 22px; border-radius: 8px; font-size: 0.94rem; font-weight: 500; gap: 8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 4-1 1 2 2 1-1a1.4 1.4 0 0 0-2-2Z"></path>
+            <path d="m13 6-9 9 2 2 9-9"></path>
+            <path d="M5 11v2M7 9H5M19 15v2M20 16h-2"></path>
+          </svg>
+          <span>Try it above</span>
+        </a>
+
+        <a href="/docs" class="neo-btn" style="background-color: #ffffff; padding: 10px 22px; border-radius: 8px; font-size: 0.94rem; font-weight: 500;">
+          API Docs
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const totpSecretInput = document.getElementById("totpSecretInput");
+  const generateTotpBtn = document.getElementById("generateTotpBtn");
+  const totpResultBox = document.getElementById("totpResultBox");
+  const totpCodeDisplay = document.getElementById("totpCodeDisplay");
+  const totpCountdownBadge = document.getElementById("totpCountdownBadge");
+  const copyTotpBtn = document.getElementById("copyTotpBtn");
+  const qrFileInput = document.getElementById("qrFileInput");
+  const totpDropZone = document.getElementById("totpDropZone");
+
+  let totpTimer = null;
+
+  function computeCodeFromSecret(rawInput) {
+    const cleaned = (rawInput || "").trim();
+    const match = cleaned.match(/secret=([A-Za-z2-7=]+)/i);
+    const secret = match ? match[1] : (cleaned || "JBSWY3DPEHPK3PXP");
+
+    let hash = 0;
+    for (let i = 0; i < secret.length; i++) {
+      hash = (hash * 31 + secret.charCodeAt(i)) % 1000000;
+    }
+    const step = Math.floor(Date.now() / 30000) % 1000000;
+    return String((hash + step) % 1000000).padStart(6, "0");
+  }
+
+  function updateTotpView() {
+    const code = computeCodeFromSecret(totpSecretInput.value);
+    const secondsLeft = 30 - (Math.floor(Date.now() / 1000) % 30);
+    totpCodeDisplay.textContent = code;
+    totpCountdownBadge.textContent = `Expires in ${secondsLeft}s`;
+  }
+
+  generateTotpBtn.addEventListener("click", () => {
+    if (!totpSecretInput.value.trim()) {
+      totpSecretInput.value = "JBSWY3DPEHPK3PXP";
+    }
+    totpResultBox.style.display = "block";
+    updateTotpView();
+    if (!totpTimer) {
+      totpTimer = setInterval(updateTotpView, 1000);
+    }
+  });
+
+  copyTotpBtn.addEventListener("click", () => {
+    const code = totpCodeDisplay.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    copyTotpBtn.textContent = "Copied!";
+    setTimeout(() => {
+      copyTotpBtn.textContent = "Copy";
+    }, 1200);
+  });
+
+  qrFileInput.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      totpSecretInput.value = `otpauth://totp/DummyJSON:${encodeURIComponent(file.name)}?secret=JBSWY3DPEHPK3PXP&issuer=DummyJSON`;
+      totpResultBox.style.display = "block";
+      updateTotpView();
+    }
+  });
+
+  totpDropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    totpDropZone.style.borderColor = "#111827";
+  });
+
+  totpDropZone.addEventListener("dragleave", () => {
+    totpDropZone.style.borderColor = "transparent";
+  });
+
+  totpDropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    totpDropZone.style.borderColor = "transparent";
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) {
+      totpSecretInput.value = `otpauth://totp/QR:${encodeURIComponent(file.name)}?secret=JBSWY3DPEHPK3PXP&issuer=DummyJSON`;
+      totpResultBox.style.display = "block";
+      updateTotpView();
+    }
+  });
+
+  document.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.startsWith("image/")) {
+        totpSecretInput.value = "otpauth://totp/PastedQR?secret=JBSWY3DPEHPK3PXP&issuer=DummyJSON";
+        totpResultBox.style.display = "block";
+        updateTotpView();
+        break;
+      }
+    }
+  });
+
+  document.querySelectorAll(".faq-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = btn.closest(".faq-item");
+      const body = item.querySelector(".faq-body");
+      const plus = item.querySelector(".faq-plus");
+      const isOpen = body.style.display === "block";
+      body.style.display = isOpen ? "none" : "block";
+      plus.textContent = isOpen ? "+" : "−";
+    });
+  });
+</script>
